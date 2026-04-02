@@ -6,8 +6,14 @@ import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
 import Link from 'next/link';
-import { LogOut, CheckCircle, XCircle, Clock } from 'lucide-react';
+import { LogOut, CheckCircle, XCircle, Clock, Users, UserPlus, UserMinus } from 'lucide-react';
 import { toast } from 'sonner';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { adminRegisterSchema, AdminRegister } from '@/lib/schemas';
+import { Input } from '@/components/ui/input';
+import { FieldGroup, Field, FieldLabel } from '@/components/ui/field';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 
 interface FoodDetails {
   foodType: 'veg' | 'non-veg' | 'mixed';
@@ -60,6 +66,18 @@ export default function AdminDashboard() {
   const [filterStatus, setFilterStatus] = useState('all');
   const [isLoading, setIsLoading] = useState(true);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
+  const [admins, setAdmins] = useState<any[]>([]);
+  const [isCreateAdminOpen, setIsCreateAdminOpen] = useState(false);
+  const [isLoadingAdmins, setIsLoadingAdmins] = useState(false);
+
+  const {
+    register: registerAdmin,
+    handleSubmit: handleAdminSubmit,
+    formState: { errors: adminErrors },
+    reset: resetAdminForm,
+  } = useForm<AdminRegister>({
+    resolver: zodResolver(adminRegisterSchema),
+  });
 
   useEffect(() => {
     const fetchDonations = async () => {
@@ -106,6 +124,78 @@ export default function AdminDashboard() {
       setUpdatingId(null);
     }
   };
+
+  // Admin management functions
+  const fetchAdmins = async () => {
+    try {
+      const response = await fetch('/api/admin/list');
+      if (response.ok) {
+        const data = await response.json();
+        setAdmins(data.admins);
+      }
+    } catch (error) {
+      console.error('Error fetching admins:', error);
+    }
+  };
+
+  const handleCreateAdmin = async (data: AdminRegister) => {
+    setIsLoadingAdmins(true);
+    try {
+      const response = await fetch('/api/admin/create', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+      });
+
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.error || 'Failed to create admin');
+      }
+
+      toast.success('Admin created successfully');
+      resetAdminForm();
+      setIsCreateAdminOpen(false);
+      fetchAdmins();
+    } catch (error: any) {
+      toast.error(error.message || 'Failed to create admin');
+    } finally {
+      setIsLoadingAdmins(false);
+    }
+  };
+
+  const handleDeleteAdmin = async (adminId: string, email: string) => {
+    if (!confirm(`Are you sure you want to delete admin: ${email}?`)) return;
+
+    try {
+      const response = await fetch(`/api/admin/delete?id=${adminId}`, {
+        method: 'DELETE',
+      });
+
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.error || 'Failed to delete admin');
+      }
+
+      toast.success('Admin deleted successfully');
+      fetchAdmins();
+    } catch (error: any) {
+      toast.error(error.message || 'Failed to delete admin');
+    }
+  };
+
+  const handleLogout = async () => {
+    try {
+      await fetch('/api/admin/logout', { method: 'POST' });
+      window.location.href = '/admin';
+    } catch (error) {
+      console.error('Logout error:', error);
+      window.location.href = '/admin';
+    }
+  };
+
+  useEffect(() => {
+    fetchAdmins();
+  }, []);
 
   // Calculate statistics
   const filteredDonations = filterStatus === 'all' ? donations : donations.filter(d => d.status === filterStatus);
@@ -224,15 +314,112 @@ export default function AdminDashboard() {
                 <span className="mr-2">←</span> Home
               </Button>
             </Link>
-            <Button variant="outline" size="sm" onClick={() => {
-              sessionStorage.clear();
-              window.location.href = '/admin';
-            }}>
+            <Button variant="outline" size="sm" onClick={handleLogout}>
               <LogOut className="w-4 h-4 mr-2" />
               Logout
             </Button>
           </div>
         </div>
+
+        {/* Admin Management Section */}
+        <Card className="mb-8">
+          <CardHeader>
+            <div className="flex justify-between items-center">
+              <div>
+                <CardTitle className="flex items-center gap-2">
+                  <Users className="w-5 h-5" />
+                  Admin Management
+                </CardTitle>
+                <CardDescription>Manage admin accounts</CardDescription>
+              </div>
+              <Dialog open={isCreateAdminOpen} onOpenChange={setIsCreateAdminOpen}>
+                <DialogTrigger asChild>
+                  <Button>
+                    <UserPlus className="w-4 h-4 mr-2" />
+                    Add Admin
+                  </Button>
+                </DialogTrigger>
+                <DialogContent>
+                  <DialogHeader>
+                    <DialogTitle>Create New Admin</DialogTitle>
+                    <DialogDescription>
+                      Add a new admin account to the system.
+                    </DialogDescription>
+                  </DialogHeader>
+                  <form onSubmit={handleAdminSubmit(handleCreateAdmin)} className="space-y-4">
+                    <FieldGroup>
+                      <Field>
+                        <FieldLabel>Email</FieldLabel>
+                        <Input
+                          type="email"
+                          placeholder="admin@example.com"
+                          {...registerAdmin('email')}
+                        />
+                        {adminErrors.email && <p className="text-destructive text-sm mt-2">{adminErrors.email.message}</p>}
+                      </Field>
+                    </FieldGroup>
+                    <FieldGroup>
+                      <Field>
+                        <FieldLabel>Password</FieldLabel>
+                        <Input
+                          type="password"
+                          placeholder="••••••••"
+                          {...registerAdmin('password')}
+                        />
+                        {adminErrors.password && <p className="text-destructive text-sm mt-2">{adminErrors.password.message}</p>}
+                      </Field>
+                    </FieldGroup>
+                    <FieldGroup>
+                      <Field>
+                        <FieldLabel>Confirm Password</FieldLabel>
+                        <Input
+                          type="password"
+                          placeholder="••••••••"
+                          {...registerAdmin('confirmPassword')}
+                        />
+                        {adminErrors.confirmPassword && <p className="text-destructive text-sm mt-2">{adminErrors.confirmPassword.message}</p>}
+                      </Field>
+                    </FieldGroup>
+                    <div className="flex gap-2 justify-end">
+                      <Button type="button" variant="outline" onClick={() => setIsCreateAdminOpen(false)}>
+                        Cancel
+                      </Button>
+                      <Button type="submit" disabled={isLoadingAdmins}>
+                        {isLoadingAdmins ? 'Creating...' : 'Create Admin'}
+                      </Button>
+                    </div>
+                  </form>
+                </DialogContent>
+              </Dialog>
+            </div>
+          </CardHeader>
+          <CardContent>
+            {admins.length === 0 ? (
+              <p className="text-center py-4 text-muted-foreground">Loading admins...</p>
+            ) : (
+              <div className="space-y-3">
+                {admins.map((admin) => (
+                  <div key={admin._id} className="flex justify-between items-center p-3 border border-border rounded-lg">
+                    <div>
+                      <p className="font-medium">{admin.email}</p>
+                      <p className="text-sm text-muted-foreground">
+                        Created: {new Date(admin.createdAt).toLocaleDateString()}
+                      </p>
+                    </div>
+                    <Button
+                      variant="destructive"
+                      size="sm"
+                      onClick={() => handleDeleteAdmin(admin._id, admin.email)}
+                    >
+                      <UserMinus className="w-4 h-4 mr-2" />
+                      Delete
+                    </Button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
 
         {/* Stats Cards */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">

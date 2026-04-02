@@ -105,13 +105,16 @@ export default function AdminPage() {
 
               <TabsContent value="info" className="mt-6 space-y-4">
                 <div className="bg-accent/5 rounded-lg border border-accent/20 p-4">
-                  <h3 className="font-bold text-foreground mb-2">Demo Credentials</h3>
+                  <h3 className="font-bold text-foreground mb-2">Admin Credentials</h3>
                   <p className="text-sm text-muted-foreground mb-3">
-                    Use these credentials to test the admin panel:
+                    Use these credentials to access the admin panel:
                   </p>
                   <div className="space-y-2 text-sm font-mono bg-card rounded p-3 border border-border">
-                    <p>Email: <span className="text-primary">demo@donate.app</span></p>
-                    <p>Password: <span className="text-primary">demo123456</span></p>
+                    <p>Email: <span className="text-primary">abiralsubedi90@gmail.com</span></p>
+                    <p>Password: <span className="text-primary">abiralsubedi90@gmail.com</span></p>
+                    <br />
+                    <p>Email: <span className="text-primary">poudelrupace@gmail.com</span></p>
+                    <p>Password: <span className="text-primary">poudelrupace@gmail.com</span></p>
                   </div>
                 </div>
                 <p className="text-sm text-muted-foreground">

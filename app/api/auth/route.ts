@@ -1,14 +1,17 @@
+// app/api/auth/route.ts
+
 import { NextRequest, NextResponse } from 'next/server';
 import connectDB from '@/lib/db';
 import { Admin } from '@/lib/models';
 import { adminLoginSchema, adminRegisterSchema } from '@/lib/schemas';
-import bcryptjs from 'bcryptjs';
+import { hashPassword, verifyPassword } from '@/lib/hash';
+import { generateToken, setAuthToken, clearAuthToken, getCurrentAdmin } from '@/lib/auth';
 
 export async function POST(request: NextRequest) {
   try {
-    const { action } = await request.json();
     const body = await request.json();
-    
+    const { action } = body;
+
     await connectDB();
 
     if (action === 'register') {
@@ -26,7 +29,8 @@ export async function POST(request: NextRequest) {
         );
       }
 
-      const hashedPassword = await bcryptjs.hash(validatedData.password, 10);
+      const hashedPassword = await hashPassword(validatedData.password);
+
       const admin = new Admin({
         email: validatedData.email,
         password: hashedPassword,
@@ -51,7 +55,11 @@ export async function POST(request: NextRequest) {
         );
       }
 
-      const passwordMatch = await bcryptjs.compare(validatedData.password, admin.password);
+      const passwordMatch = await verifyPassword(
+        validatedData.password,
+        admin.password
+      );
+
       if (!passwordMatch) {
         return NextResponse.json(
           { error: 'Invalid credentials' },
@@ -59,9 +67,15 @@ export async function POST(request: NextRequest) {
         );
       }
 
-      // In production, create JWT token here
+      const token = generateToken({
+        adminId: admin._id.toString(),
+        email: admin.email,
+      });
+
+      await setAuthToken(token);
+
       return NextResponse.json(
-        { message: 'Login successful', adminId: admin._id },
+        { message: 'Login successful' },
         { status: 200 }
       );
     }
@@ -79,6 +93,40 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json(
       { error: 'Authentication failed' },
+      { status: 500 }
+    );
+  }
+}
+
+export async function DELETE(request: NextRequest) {
+  try {
+    await clearAuthToken();
+    return NextResponse.json({ message: 'Logged out successfully' });
+  } catch (error) {
+    console.error('Logout error:', error);
+    return NextResponse.json(
+      { error: 'Logout failed' },
+      { status: 500 }
+    );
+  }
+}
+
+export async function GET(request: NextRequest) {
+  try {
+    const admin = await getCurrentAdmin();
+
+    if (!admin) {
+      return NextResponse.json(
+        { error: 'Not authenticated' },
+        { status: 401 }
+      );
+    }
+
+    return NextResponse.json({ admin });
+  } catch (error) {
+    console.error('Get admin error:', error);
+    return NextResponse.json(
+      { error: 'Failed to get admin info' },
       { status: 500 }
     );
   }
