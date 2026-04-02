@@ -1,0 +1,25 @@
+donation platform
+3 users
+1- admin
+2-user or doner (no login page just there to donate
+doner are of 2 type
+1 simple doner
+all detail will be filled, name number location what are they donating and we can keep there name in our website or give the name t organization for apprication
+2 anaoymous doner-
+we have to verify either the doner is valid or not so it will give us just the number to call while visiting to collect the donation and location to know where are they from where we need to visit and mail  as use  mail to verify  bthem by sending otp using email js/brevo
+-----after the donation the mail goes to the user as well as the organization
+----how it works--
+if someone donate something otp  will be sent to the mail to verify email after the varification the mail service will automatically send mail to admin and if there is any orgainzarion near that donar location then the organizaton will get the mail about it if it cant figure out then nearest location og organization then the admin page will handle that
+
+---------------------------------------
+admin site-
+admin will be abile to verify the organization and also the user will be varified by the admin
+
+
+donation details
+anonyonomous doner- who will only give  location-num 
+we will admin control and veryfy 
+mongodb ma /sql
+admin page
+one more pages for organization 
+main mail integrated system
